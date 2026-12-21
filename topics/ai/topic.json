@@ -1,0 +1,27 @@
+{
+  "title": "Daily AI News",
+  "description": "AI news collected and curated daily by Claude: duplicates merged, summaries added.",
+  "feed": "ai.xml",
+  "language": "zh-TW",
+  "timezone": "Asia/Taipei",
+  "schedule": "daily@08:00",
+  "window_hours": 36,
+  "retention_days": 14,
+  "max_items": 25,
+  "categories": ["模型", "研究", "產品", "開源", "產業", "政策", "安全", "硬體"],
+  "claude": {"tools": ["WebSearch", "WebFetch"], "max_turns": 40, "timeout_min": 20},
+  "slack": "new",
+  "sources": [
+    {"type": "rss", "name": "OpenAI", "url": "https://openai.com/news/rss.xml"},
+    {"type": "rss", "name": "Google AI", "url": "https://blog.google/technology/ai/rss/"},
+    {"type": "rss", "name": "Google DeepMind", "url": "https://deepmind.google/blog/rss.xml"},
+    {"type": "rss", "name": "Hugging Face", "url": "https://huggingface.co/blog/feed.xml"},
+    {"type": "rss", "name": "TechCrunch AI", "url": "https://techcrunch.com/category/artificial-intelligence/feed/"},
+    {"type": "rss", "name": "The Verge AI", "url": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml"},
+    {"type": "rss", "name": "VentureBeat AI", "url": "https://venturebeat.com/category/ai/feed/"},
+    {"type": "rss", "name": "Ars Technica AI", "url": "https://arstechnica.com/ai/feed/"},
+    {"type": "rss", "name": "MIT Tech Review AI", "url": "https://www.technologyreview.com/topic/artificial-intelligence/feed"},
+    {"type": "rss", "name": "Hacker News (AI)", "url": "https://hnrss.org/frontpage?points=100",
+     "filter": "\\b(AI|A\\.I\\.|artificial intelligence|machine learning|deep learning|LLMs?|GPT|Claude|Gemini|Llama|Mistral|OpenAI|Anthropic|DeepMind|neural|transformer|diffusion|chatbot|agents?|generative)\\b"}
+  ]
+}

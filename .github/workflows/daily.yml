@@ -1,25 +1,43 @@
-name: Daily AI news feed
+name: News feeds
 
 on:
   schedule:
-    - cron: "17 6 * * *"   # every day at 06:17 UTC
-  workflow_dispatch:        # allow manual runs from the Actions tab
+    - cron: "17 */3 * * *"   # every 3h; 00:17 UTC = 08:17 Taipei runs the daily jobs
+  workflow_dispatch:
+    inputs:
+      topics:
+        description: "Topic slugs, space-separated (empty = all due)"
+        required: false
+        default: ""
+      force:
+        description: "Run even if not due (also builds the HN digest now)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 concurrency:
-  group: daily-feed
+  group: news-feeds
   cancel-in-progress: false
 
 jobs:
-  build:
+  run:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: false   # Claude's run never sees a push-capable token
+          persist-credentials: false   # claude -p never sees a push-capable token
+
+      - name: Check out gh-pages (memory + previous feeds)
+        id: pages
+        continue-on-error: true        # first run: the branch does not exist yet
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: site
+          persist-credentials: false
 
       - uses: actions/setup-python@v5
         with:
@@ -32,21 +50,30 @@ jobs:
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code
 
-      - name: Collect, curate, publish, notify
+      - name: Run due topics
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
           # CLAUDE_MODEL: sonnet   # uncomment to pin a model
-        run: bash run.sh
+          INPUT_TOPICS: ${{ inputs.topics }}   # via env, not inlined: no shell injection
+          INPUT_FORCE: ${{ inputs.force }}
+        run: |
+          rm -rf site/.git
+          args=()
+          [ "$INPUT_FORCE" = "true" ] && args+=(--force)
+          # shellcheck disable=SC2086  # split slugs on purpose; engine.py rejects unknown ones
+          ./run.sh "${args[@]}" $INPUT_TOPICS
 
-      - name: Commit feed
+      - name: Publish to gh-pages (single fresh commit; data/ holds the history)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          cd site
+          touch .nojekyll
+          git init -q -b gh-pages
           git config user.name  "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add docs/feed.xml
-          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
-          git commit -m "Update AI news feed $(date -u +%F)"
-          git push "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" HEAD:${{ github.ref_name }}
+          git add -A
+          git commit -q -m "Update feeds $(date -u +%FT%TZ)"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" gh-pages
