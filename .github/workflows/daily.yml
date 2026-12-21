@@ -26,18 +26,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false   # claude -p never sees a push-capable token
-
-      - name: Check out gh-pages (memory + previous feeds)
-        id: pages
-        continue-on-error: true        # first run: the branch does not exist yet
-        uses: actions/checkout@v4
-        with:
-          ref: gh-pages
-          path: site
-          persist-credentials: false
+      # Plain git clone instead of actions/checkout: it detects the repo's hash format (this repo is SHA-256),
+      # and stores no credentials, so claude -p never sees a push-capable token. The repo is public.
+      - name: Clone main and gh-pages (memory + previous feeds)
+        env:
+          REPO: ${{ github.repository }}
+          REF: ${{ github.ref_name }}
+        run: |
+          git clone -q --depth 1 --branch "$REF" "https://github.com/$REPO.git" app
+          shopt -s dotglob && mv app/* . && rmdir app
+          git clone -q --depth 1 --branch gh-pages "https://github.com/$REPO.git" site \
+            || { echo "No gh-pages yet: first run"; mkdir -p site; }
+          git rev-parse --show-object-format
 
       - uses: actions/setup-python@v5
         with:
@@ -71,7 +71,7 @@ jobs:
         run: |
           cd site
           touch .nojekyll
-          git init -q -b gh-pages
+          git init -q -b gh-pages --object-format="$(git -C .. rev-parse --show-object-format)"
           git config user.name  "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git add -A
