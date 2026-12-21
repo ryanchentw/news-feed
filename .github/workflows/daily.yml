@@ -3,6 +3,13 @@ name: News feeds
 on:
   schedule:
     - cron: "17 */3 * * *"   # every 3h; 00:17 UTC = 08:17 Taipei runs the daily jobs
+  push:                     # run when the engine, a topic, or this workflow changes
+    branches: [main]
+    paths:
+      - "engine.py"
+      - "run.sh"
+      - "topics/**"
+      - ".github/workflows/daily.yml"
   workflow_dispatch:
     inputs:
       topics:
