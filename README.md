@@ -5,7 +5,7 @@ Each folder in `topics/` becomes one RSS feed on GitHub Pages. One generic engin
 | Feed | URL | What |
 |---|---|---|
 | AI news | `https://ryanchentw.github.io/news-feed/ai.xml` | Daily at 08:00 Taipei: RSS sources, then `claude -p` merges duplicate stories, drops noise, adds missed news via web search, and writes summaries with a category tag. |
-| Hacker News 精選 | `https://ryanchentw.github.io/news-feed/hn.xml` | Every 3 hours: score snapshots; live top 15 ranked by points + momentum + Claude's quality rating (with discussion highlights). Daily at 08:00: "昨日 Top 10" digest. |
+| Hacker News Picks | `https://ryanchentw.github.io/news-feed/hn.xml` | Every 3 hours: score snapshots; live top 15 ranked by points + momentum + Claude's quality rating (with discussion highlights). Daily at 08:00: "Yesterday's Top 10" digest. |
 
 ## Layout
 
@@ -29,7 +29,7 @@ If `claude -p` fails, the raw items are published instead.
 Copy `topics/ai/` to `topics/<slug>/`, edit `topic.json` (sources, `feed`, schedule) and `prompt.md`.
 The new feed shows up on `index.html` at the next run.
 
-`topic.json` keys: `title`, `description`, `feed`, `language` (`zh-TW`/`en`), `timezone`,
+`topic.json` keys: `title`, `description`, `feed`, `language` (`en`, or `zh-TW` for Traditional Chinese summaries), `timezone`,
 `schedule` (`daily@HH:MM` or `every Nh`), `sources` (`rss` with optional `filter` regex, or `hn`),
 `categories`, `claude` (`tools`, `max_turns`, `timeout_min`), `retention_days`, `slack` (`new`/`digest`/`off`),
 `slack_webhook_env`; curated topics: `window_hours`, `max_items`; tracked topics: `track_scores`, `live`, `digest`.

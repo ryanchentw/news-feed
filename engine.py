@@ -389,7 +389,9 @@ def composite(stories: list[dict]) -> None:
 
 
 def score_with_claude(topic: dict, stories: list[dict]) -> None:
-    todo = [s for s in stories if not s.get("claude")][: topic.get("claude", {}).get("max_batch", 30)]
+    lang = topic.get("language", "en")
+    todo = [s for s in stories if not s.get("claude") or s["claude"].get("lang", "zh-TW") != lang]
+    todo = todo[: topic.get("claude", {}).get("max_batch", 30)]
     if not todo:
         return
     n = topic["sources"][0].get("comments", 8)
@@ -413,7 +415,7 @@ def score_with_claude(topic: dict, stories: list[dict]) -> None:
             continue
         s["claude"] = {"score": score, "summary": plain(r.get("summary"), 500),
                        "discussion": plain(r.get("discussion"), 500),
-                       "category": plain(r.get("category"), 30) or None}
+                       "category": plain(r.get("category"), 30) or None, "lang": lang}
     log(f"    scored {sum(1 for s in todo if s.get('claude'))}/{len(todo)}")
 
 
@@ -533,7 +535,7 @@ def write_index(site: Path, site_url: str, topics: list[dict], entries: dict) ->
         cards.append(f'<section><h2>{esc(t["title"])}</h2><p>{esc(t.get("description", ""))}</p>'
                      f'<p class="feed"><a href="{esc(url)}">{esc(url)}</a></p><ul>{latest}</ul></section>')
     (site / "index.html").write_text(f"""<!DOCTYPE html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>News feeds</title>
 <style>
 body{{font:16px/1.55 system-ui,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;color:#1a1a1a}}
