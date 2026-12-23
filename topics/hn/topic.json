@@ -11,7 +11,6 @@
   "live": {"top": 15, "window_hours": 24},
   "digest": {"title": "Yesterday's Top 10", "at": "08:00", "top": 10},
   "claude": {"tools": ["WebFetch"], "max_turns": 30, "timeout_min": 15, "max_batch": 30},
-  "slack": "digest",
   "sources": [
     {"type": "hn", "name": "Hacker News", "min_points": 50, "window_hours": 48, "comments": 8}
   ]

@@ -10,7 +10,6 @@
   "max_items": 25,
   "categories": ["Models", "Research", "Products", "Open Source", "Business", "Policy", "Safety", "Hardware"],
   "claude": {"tools": ["WebSearch", "WebFetch"], "max_turns": 40, "timeout_min": 20},
-  "slack": "new",
   "sources": [
     {"type": "rss", "name": "OpenAI", "url": "https://openai.com/news/rss.xml"},
     {"type": "rss", "name": "Google AI", "url": "https://blog.google/technology/ai/rss/"},

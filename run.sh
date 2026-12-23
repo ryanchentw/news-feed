@@ -3,7 +3,7 @@
 #   ./run.sh              all due topics
 #   ./run.sh hn           only hn (if due)
 #   ./run.sh --force ai   run ai now even if not due
-# Env: CLAUDE_CODE_OAUTH_TOKEN (CI), SITE_URL, SLACK_WEBHOOK_URL, CLAUDE_MODEL (optional)
+# Env: CLAUDE_CODE_OAUTH_TOKEN (CI), SITE_URL, CLAUDE_MODEL (optional)
 set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p site

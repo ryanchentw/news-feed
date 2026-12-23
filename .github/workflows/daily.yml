@@ -60,7 +60,6 @@ jobs:
       - name: Run due topics
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
           # CLAUDE_MODEL: sonnet   # uncomment to pin a model
           INPUT_TOPICS: ${{ inputs.topics }}   # via env, not inlined: no shell injection

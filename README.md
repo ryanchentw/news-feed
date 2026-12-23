@@ -21,7 +21,7 @@ main                         gh-pages (generated; force-pushed as one commit eac
 └── .github/workflows/daily.yml   (every 3h; the engine decides which topics are due)
 ```
 
-Per topic: collect → dedup against memory → (track scores) → `claude -p` → rank → publish → Slack.
+Per topic: collect → dedup against memory → (track scores) → `claude -p` → rank → publish.
 If `claude -p` fails, the raw items are published instead.
 
 ## Add a topic
@@ -31,15 +31,14 @@ The new feed shows up on `index.html` at the next run.
 
 `topic.json` keys: `title`, `description`, `feed`, `language` (`en`, or `zh-TW` for Traditional Chinese summaries), `timezone`,
 `schedule` (`daily@HH:MM` or `every Nh`), `sources` (`rss` with optional `filter` regex, or `hn`),
-`categories`, `claude` (`tools`, `max_turns`, `timeout_min`), `retention_days`, `slack` (`new`/`digest`/`off`),
-`slack_webhook_env`; curated topics: `window_hours`, `max_items`; tracked topics: `track_scores`, `live`, `digest`.
+`categories`, `claude` (`tools`, `max_turns`, `timeout_min`), `retention_days`;
+curated topics: `window_hours`, `max_items`; tracked topics: `track_scores`, `live`, `digest`.
 
 ## Setup
 
 1. Secret `CLAUDE_CODE_OAUTH_TOKEN`: run `claude setup-token` locally (uses your Claude subscription).
-2. Secret `SLACK_WEBHOOK_URL` (optional): a Slack Incoming Webhook.
-3. Actions → "News feeds" → Run workflow with **force** on. This creates the `gh-pages` branch.
-4. Settings → Pages → Deploy from branch `gh-pages`, folder `/ (root)`.
+2. Actions → "News feeds" → Run workflow with **force** on. This creates the `gh-pages` branch.
+3. Settings → Pages → Deploy from branch `gh-pages`, folder `/ (root)`.
 
 Optional: set `CLAUDE_MODEL` in the workflow to pin a model.
 

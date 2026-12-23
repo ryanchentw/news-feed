@@ -3,7 +3,7 @@
 
     python3 engine.py run [--site site] [--force] [topic ...]
 
-Per topic: collect -> dedup against memory -> (track scores) -> `claude -p` -> rank -> publish -> Slack.
+Per topic: collect -> dedup against memory -> (track scores) -> `claude -p` -> rank -> publish.
 Memory lives in <site>/data/<topic>/memory.json (the gh-pages branch). Standard library only.
 """
 from __future__ import annotations
@@ -289,8 +289,7 @@ Write "summary" in {lang}; keep "title" as the original headline. If nothing qua
 """
 
 
-def run_curated(topic: dict, mem: dict) -> list[dict]:
-    """Returns the items added this run."""
+def run_curated(topic: dict, mem: dict) -> None:
     seen_l = {norm_link(v["link"]) for v in mem["items"].values()}
     seen_t = {title_key(v["title"]) for v in mem["items"].values()}
     cut = NOW - timedelta(hours=topic.get("window_hours", 36))
@@ -306,7 +305,7 @@ def run_curated(topic: dict, mem: dict) -> list[dict]:
     cands.sort(key=lambda x: x["published"], reverse=True)
     log(f"    {len(cands)} new candidates")
     if not cands:
-        return []
+        return
 
     recent = iso(NOW - timedelta(days=3))
     payload = {"already_published": [{"title": v["title"], "source": v["source"]} for v in mem["items"].values()
@@ -341,7 +340,6 @@ def run_curated(topic: dict, mem: dict) -> list[dict]:
         mem["items"][item["id"]] = item
         added.append(item)
     log(f"    added {len(added)}")
-    return added
 
 
 def curated_entries(topic: dict, mem: dict) -> list[dict]:
@@ -419,8 +417,8 @@ def score_with_claude(topic: dict, stories: list[dict]) -> None:
     log(f"    scored {sum(1 for s in todo if s.get('claude'))}/{len(todo)}")
 
 
-def run_tracked(topic: dict, mem: dict, force_digest: bool) -> list[dict]:
-    """Snapshot scores, refresh the live list, and build the digest when due. Returns entries to notify."""
+def run_tracked(topic: dict, mem: dict, force_digest: bool) -> None:
+    """Snapshot scores, refresh the live list, and build the digest when due."""
     items = mem["items"]
     for it in collect(topic):
         s = items.setdefault(it["hn_id"], {"snapshots": [], "claude": None, "live_since": None})
@@ -457,7 +455,6 @@ def run_tracked(topic: dict, mem: dict, force_digest: bool) -> list[dict]:
             s.pop("live_rank", None)
         s.pop("_score", None)
 
-    notify = []
     if digest_due and dig_list:
         day = (NOW.astimezone(tz(topic)) - timedelta(days=1)).date()
         mem["digests"] = [d for d in mem["digests"] if d["day"] != str(day)]
@@ -465,11 +462,7 @@ def run_tracked(topic: dict, mem: dict, force_digest: bool) -> list[dict]:
             {k: s.get(k) for k in ("hn_id", "title", "link", "discussion", "points", "comments", "claude")}
             for s in dig_list]})
         mem["state"]["last_digest_date"] = str(NOW.astimezone(tz(topic)).date())
-        notify = [{"title": s["title"], "link": s["link"],
-                   "meta": f"{s['points']} points · <{s['discussion']}|{s['comments']} comments>",
-                   "text": (s.get("claude") or {}).get("summary", "")} for s in dig_list]
         log(f"    digest for {day}: {len(dig_list)} stories")
-    return notify
 
 
 def hn_story_html(s: dict) -> str:
@@ -551,30 +544,6 @@ ul{{padding-left:20px}} li{{margin:4px 0}} a{{color:#0b57d0;text-decoration:none
 """, encoding="utf-8")
 
 
-# ============================================================ Slack
-def slack_escape(s) -> str:
-    return str(s or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-
-
-def post_slack(topic: dict, heading: str, rows: list[dict], feed_url: str) -> None:
-    url = os.environ.get(topic.get("slack_webhook_env", "SLACK_WEBHOOK_URL"), "")
-    if not url or not rows:
-        log("    slack: skipped" + ("" if url else " (no webhook)"))
-        return
-    blocks = [{"type": "header", "text": {"type": "plain_text", "text": heading[:150]}}]
-    for r in rows[:40]:
-        line = f"*<{r['link']}|{slack_escape(r['title'])}>*  {r.get('meta', '')}\n{slack_escape(r.get('text', ''))}"
-        blocks.append({"type": "section", "text": {"type": "mrkdwn", "text": line[:2900]}})
-    blocks.append({"type": "context", "elements": [{"type": "mrkdwn", "text": f"{len(rows)} stories · <{feed_url}|RSS>"}]})
-    req = urllib.request.Request(url, data=json.dumps({"text": heading, "blocks": blocks}).encode(),
-                                 headers={"Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT) as resp:
-            log(f"    slack: HTTP {resp.status}")
-    except Exception as exc:
-        log(f"    slack failed: {exc}")
-
-
 # ============================================================ main
 def load_topics() -> list[dict]:
     topics = []
@@ -613,20 +582,12 @@ def main() -> int:
             log(f"==> {t['slug']}: running")
             try:
                 local_today = str(NOW.astimezone(tz(t)).date())
-                feed_url = f"{site_url.rstrip('/')}/{t['feed']}"
                 if t.get("track_scores"):
-                    rows = run_tracked(t, mem, args.force)
+                    run_tracked(t, mem, args.force)
                     prune(mem, t.get("retention_days", 30), "published")
-                    if rows and t.get("slack", "new") != "off":
-                        post_slack(t, f"{t['title']} · {t['digest'].get('title', '')} · {mem['digests'][-1]['day']}",
-                                   rows, feed_url)
                 else:
-                    added = run_curated(t, mem)
+                    run_curated(t, mem)
                     prune(mem, t.get("retention_days", 14), "added")
-                    if t.get("slack", "new") != "off":
-                        post_slack(t, f"{t['title']} · {local_today}", [
-                            {"title": a["title"], "link": a["link"], "meta": f"_{slack_escape(a['source'])}_",
-                             "text": a["summary"]} for a in added], feed_url)
                 mem["state"].update(last_run=iso(NOW), last_run_date=local_today)
                 save_memory(site, t["slug"], mem)
             except Exception as exc:
